@@ -102,6 +102,7 @@ function onEvent(e) {
     case 'slam': A.play('slam'); shake(1.2); hitstop(0.06); view.ring(e.x, e.z, 3, SHU, 0.5); view.ring(e.x, e.z, 2, '#fff', 0.35); view.spark(e.x, e.z, 26, ['#ffffff', '#5d6b78', YAMA], 1.1); buzz(40); break;
     case 'shot': A.play('shot', 0.9 + Math.random() * 0.2); break;
     case 'pipHit': view.spark(e.x, e.z, 6, [SHU, '#fff'], 0.6); break;
+    case 'cancel': A.play('stun', 1.25, 0.7); float(e.x, e.z, '止めた', { size: 28, col: YAMA, y: 4, dur: 0.9 }); break;
     case 'parry': A.play('blade', 1.3); float(e.x, e.z, 'はじいた', { size: 22, dur: 0.6 }); break;
     case 'guard': A.play('guard'); float(body.x, body.z, '守り', { size: 30, y: 3 }); break;
     case 'oni': A.play('oni', 1.1, 0.8); hud.oni = { id: e.id, t: 1.5 }; $('eyeTag').innerHTML = eyeHTML(e.eye); show('eyeTag'); break;

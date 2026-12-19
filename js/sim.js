@@ -12,9 +12,9 @@ const KD = 0.52;                 // ぶつかった速さ → ダメージ
 export const SKILLS = {
   1: { name: '一閃', desc: '敵へ一直線に突進する' },
   2: { name: '双影', desc: '分身2体が敵を追う' },
-  3: { name: '三日月', desc: '追いかける刃を3枚放つ' },
+  3: { name: '三日月', desc: '追いかける刃を3枚放ち、敵の攻撃を止める' },
   4: { name: '四方固め', desc: '盾4枚で守り、回復する' },
-  5: { name: '五月雨', desc: '火の玉を5発落とす' },
+  5: { name: '五月雨', desc: '火の玉を5発落とし、敵の足を止める' },
   6: { name: '六道嵐', desc: '竜巻で敵を巻きこむ' },
 };
 
@@ -153,12 +153,14 @@ export class Sim {
     if (eye === 2) for (let i = 0; i < 2; i++) this.clones.push({ id: uid++, x: p.x + (i ? 1 : -1), z: p.z, vx: 0, vz: 0, t: 4.2, cd: 0.2 + i * 0.2, dmg: 3.3 * pw });
     if (eye === 3) for (let i = 0; i < 3; i++) {
       const f = this.nearest(), a = f ? Math.atan2(f.z - p.z, f.x - p.x) + (i - 1) * 0.75 : i;
-      this.shots.push({ id: uid++, side: 'p', kind: 'blade', x: p.x, z: p.z, vx: Math.cos(a) * 11, vz: Math.sin(a) * 11, r: 0.5, dmg: 10.5 * pw, life: 2.4, home: 5.5 });
+      this.shots.push({ id: uid++, side: 'p', kind: 'blade', x: p.x, z: p.z, vx: Math.cos(a) * 11, vz: Math.sin(a) * 11, r: 0.5, dmg: 16 * pw, life: 2.4, home: 5.5, daze: 0.5 });
     }
     if (eye === 4) { p.shield = 3; p.shieldDmg = 5 * pw; this.heal(p, 12 * lv); } // 撃ち続けると盾が切れ目なく続くので、短め・半減にとどめる
     if (eye === 5) for (let i = 0; i < 5; i++) this.after(0.12 + i * 0.24, () => {
       const f = this.foes[Math.floor(this.rnd() * this.foes.length)]; if (!f) return;
-      this.zones.push({ id: uid++, side: 'p', kind: 'fire', x: f.x + f.vx * 0.3 + (this.rnd() - 0.5) * 1.1, z: f.z + f.vz * 0.3 + (this.rnd() - 0.5) * 1.1, r: 1.5, t: 0, delay: 0.42, dmg: 8.6 * pw });
+      const up = f.air > 0 && f.zone; // 跳んでいる敵には、着地点へ着地に合わせて落とす
+      const x = up ? f.zone.x : f.x + f.vx * 0.3 + (this.rnd() - 0.5) * 0.7, z = up ? f.zone.z : f.z + f.vz * 0.3 + (this.rnd() - 0.5) * 0.7;
+      this.zones.push({ id: uid++, side: 'p', kind: 'fire', x, z, r: 1.5, t: 0, delay: up ? Math.max(0.42, f.air + 0.06) : 0.42, dmg: 12 * pw, daze: 0.4 });
     });
     if (eye === 6) this.storm = { x: 0, z: 0, t: 0, dur: 2.9, tick: 0, dmg: 3.1 * pw, end: 7 * pw };
     this.run.eyes.push(eye);
@@ -178,6 +180,8 @@ export class Sim {
     if (k === 'hifumi') this.heal(p, p.max * 0.4);
     if (k === 'pair') p.gauge = Math.min(100, p.gauge + 50);
   }
+  /** 必殺で敵をひるませる。予告中の攻撃はそこで止まる */
+  daze(b, sec) { if (!b.alive || b.air > 0) return; if (b.tele > 0) this.emit('cancel', { id: b.id, x: b.x, z: b.z }); b.stun = Math.max(b.stun, sec); b.tele = 0; }
   heal(b, n) { const v = Math.min(n, b.max - b.spin); b.spin += v; if (v > 0.5) this.emit('heal', { id: b.id, n: v, x: b.x, z: b.z }); }
 
   hurt(b, dmg, how, x = b.x, z = b.z) {
@@ -364,11 +368,11 @@ export class Sim {
     this.shots.push({ id: uid++, side: 'e', kind: 'pip', x: b.x + Math.cos(a) * b.r, z: b.z + Math.sin(a) * b.r, vx: Math.cos(a) * v, vz: Math.sin(a) * v, r: 0.3, dmg, life: 2.6, home: 0 });
     this.emit('shot', { x: b.x, z: b.z });
   }
-  blast(x, z, r, dmg, from) {
+  blast(x, z, r, dmg, from, daze = 0) {
     for (const t of from === 'e' ? [this.p] : this.foes) {
       const d = len(t.x - x, t.z - z); if (d > r + t.r * 0.45 || t.air > 0) continue;
       const n = d || 1; t.vx += (t.x - x) / n * 8 / Math.sqrt(t.mass); t.vz += (t.z - z) / n * 8 / Math.sqrt(t.mass); t.knock = 0.5;
-      this.hurt(t, dmg, from === 'e' ? 'hit' : 'skill');
+      this.hurt(t, dmg, from === 'e' ? 'hit' : 'skill'); if (daze) this.daze(t, daze);
     }
   }
 
@@ -382,13 +386,13 @@ export class Sim {
       for (const t of s.side === 'e' ? [this.p] : this.foes) if (s.life > 0 && t.alive && !(t.air > 0) && len(t.x - s.x, t.z - s.z) < t.r + s.r) {
         s.life = 0; this.emit(s.side === 'p' ? 'blade' : 'pipHit', { x: s.x, z: s.z });
         if (s.side === 'e' && t.dash > 0) { this.emit('parry', { x: s.x, z: s.z }); continue; } // 突進中は弾く
-        t.vx += s.vx * 0.22 / t.mass; t.vz += s.vz * 0.22 / t.mass; this.hurt(t, s.dmg, s.side === 'p' ? 'skill' : 'hit', s.x, s.z);
+        t.vx += s.vx * 0.22 / t.mass; t.vz += s.vz * 0.22 / t.mass; this.hurt(t, s.dmg, s.side === 'p' ? 'skill' : 'hit', s.x, s.z); if (s.daze) this.daze(t, s.daze);
       }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
   }
   stepZones(dt) {
-    for (const z of this.zones) { z.t += dt; if (z.t >= z.delay && !z.done) { z.done = true; if (z.kind === 'fire') { this.emit('fire', { x: z.x, z: z.z, r: z.r, side: z.side }); this.blast(z.x, z.z, z.r, z.dmg, z.side); } } }
+    for (const z of this.zones) { z.t += dt; if (z.t >= z.delay && !z.done) { z.done = true; if (z.kind === 'fire') { this.emit('fire', { x: z.x, z: z.z, r: z.r, side: z.side }); this.blast(z.x, z.z, z.r, z.dmg, z.side, z.daze); } } }
     this.zones = this.zones.filter((z) => !z.done);
   }
   stepClones(dt) {
