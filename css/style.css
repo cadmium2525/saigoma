@@ -30,6 +30,7 @@ button:focus-visible{outline:4px solid var(--yama);outline-offset:3px}
 .eye.e1 i{width:150%;height:150%;margin:-25%;background:var(--shu)}
 .eye.lv{box-shadow:0 0 0 .07em var(--yama),0 0 0 .11em var(--ink)}
 .eye.no{background:#ffffff30;border-color:var(--go);border-style:dashed}
+.eye.x{background:none;border-style:dashed;position:relative}.eye.x::before,.eye.x::after{content:'';position:absolute;left:50%;top:12%;width:.09em;height:76%;background:var(--shu);transform:rotate(45deg)}.eye.x::after{transform:rotate(-45deg)}
 
 /* 戦闘中の表示 */
 #hud{position:fixed;inset:0;pointer-events:none;color:var(--go)}
@@ -93,6 +94,7 @@ h1{font-size:clamp(64px,23vw,112px);line-height:1;text-shadow:var(--o16)}
 .ttl p{font-size:17px;margin-top:10px;text-shadow:var(--o5)}
 .menu{width:min(100%,320px);display:grid;gap:10px;text-align:center}
 #rec,#loading{font-size:15px;text-shadow:var(--o4)}
+#dare{background:var(--go);color:var(--ink);border:4px solid var(--ink);padding:10px 12px 12px;display:grid;gap:6px;font-size:15px}#dare>p:first-child{font:400 19px/1.2 Dela,sans-serif;color:var(--shu)}#dareG,#endG{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;font-size:24px;line-height:1}#endG{font-size:30px;justify-content:flex-start;gap:5px}#endM{font:400 15px/1.2 Dela,sans-serif;color:var(--shu)}
 /* 木札のボタン */
 .btn{--c:var(--go);display:block;width:100%;min-height:50px;padding:9px 18px 12px;font-size:19px;line-height:1.3;color:var(--ink);background:var(--c);border:4px solid var(--ink);clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%,0 16px);background:linear-gradient(135deg,var(--ink) 13.5px,transparent 0) 0 0/50% 100% no-repeat,linear-gradient(225deg,var(--ink) 13.5px,transparent 0) 100% 0/51% 100% no-repeat,var(--c)}
 .btn.main{--c:var(--ai);color:var(--go);font-size:24px;min-height:62px}
@@ -105,7 +107,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}dt{font-family:Dela,
 .note{background:var(--yama);padding:10px 12px;font-size:15px}
 #skillList,#roleList{display:grid;gap:8px;font-size:15px;line-height:1.4}
 #skillList div,#roleList div{display:grid;grid-template-columns:auto 1fr;gap:11px;align-items:center}
-#skillList .eye{font-size:38px}#roleList span{display:flex;gap:3px;font-size:27px}#skillList b,#roleList b{display:block;font-size:16px}
+#skillList .eye{font-size:38px}#roleList div>span{display:flex;gap:3px;font-size:27px}#skillList b,#roleList b{display:block;font-size:16px}
 .won{display:flex;gap:14px;align-items:center}#wonEye{font-size:62px;line-height:1}.lead{font-size:16px}
 #cards{display:grid;gap:10px}
 .card{display:grid;grid-template-columns:58px 1fr;gap:13px;align-items:center;text-align:left;padding:12px;background:#fff;border:4px solid var(--ink);width:100%;min-height:84px}

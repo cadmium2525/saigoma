@@ -91,13 +91,24 @@ export function offer(run, eye, rnd = Math.random) {
 /** 目押しで1つの面が見えている時間（秒）。回転が速いほど短い */
 export const reelPeriod = (frac) => 0.085 + Math.pow(1 - Math.max(0, Math.min(1, frac)), 1.15) * 0.36;
 
+/**
+ * 種（seed）から決まる乱数。keys が同じなら、誰の端末でも同じ列になる（今日の賽・挑戦状で条件をそろえるため）
+ * FNV-1a で keys をまとめ、mulberry32 で回す
+ */
+export function seeded(...keys) {
+  let h = 2166136261;
+  for (const c of keys.join('|')) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
 const TAU = Math.PI * 2;
 const len = Math.hypot;
 let uid = 1;
 
 export class Sim {
   constructor(run, stageIndex, wind = 0.6, rnd = Math.random) {
-    this.run = run; this.rnd = rnd; this.stage = STAGES[stageIndex]; this.t = 0; this.over = null; this.events = [];
+    this.run = run; this.rnd = rnd; this.si = stageIndex; this.stage = STAGES[stageIndex]; this.t = 0; this.over = null; this.events = [];
     this.bodies = []; this.shots = []; this.zones = []; this.clones = []; this.storm = null; this.revived = false;
     this.later = [];
     const spin = run.max * (0.72 + 0.28 * wind);
@@ -195,10 +206,16 @@ export class Sim {
     if (b.spin <= 0) this.fall(b);
     return dmg;
   }
+  /** 倒れた賽の目を決める乱数。種があるときは、同じ回・同じ相手なら誰が遊んでも同じ目になる */
+  roll(b) {
+    const r = this.run; if (r.seed == null) return this.rnd();
+    const k = b.side === 'p' ? 'p' + (this.pf = (this.pf || 0) + 1) : 'e' + this.bodies.indexOf(b);
+    return seeded(r.seed, this.si, r.continued, 'fall', k)();
+  }
   fall(b) {
     b.spin = 0; b.alive = false; b.dash = b.tele = 0;
     const faces = b.side === 'p' ? this.run.faces : b.def.sides === 4 ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6];
-    const eye = faces[Math.floor(this.rnd() * faces.length)];
+    const eye = faces[Math.floor(this.roll(b) * faces.length)];
     b.eye = eye;
     this.emit('fall', { id: b.id, side: b.side, eye, x: b.x, z: b.z, chance: b.side === 'p' && !this.revived });
     if (b.side === 'e') { if (!this.foes.length) { this.over = 'win'; this.eye = eye; this.shots.length = this.zones.length = 0; this.emit('win', { eye }); } return; }

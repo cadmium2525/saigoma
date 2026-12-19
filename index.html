@@ -44,8 +44,10 @@
   <div class="ttl"><h1>賽独楽</h1><p>さいごま</p></div>
   <div class="menu">
     <p id="loading">読みこみ中…</p>
+    <div id="dare" hidden><p>挑戦状が届いた</p><div id="dareG"></div><p id="dareT"></p><button class="btn main" id="dareB">挑戦を受ける</button></div>
     <button class="btn main" id="startB" disabled>はじめる</button>
     <button class="btn" id="contB" hidden></button>
+    <button class="btn" id="dailyB">今日の賽</button>
     <button class="btn" id="helpB">遊び方</button>
     <p id="rec"></p>
   </div>
@@ -61,6 +63,12 @@
       <dt>タップ</dt><dd>気合がたまったら必殺。回る目をもう一度タップで止める。</dd>
     </dl>
     <p class="note">回転は体力と攻撃力を兼ねる。速いほど技は強いが、目も速くてねらいにくい。</p>
+    <h3>競う</h3>
+    <dl>
+      <dt>今日の賽</dt><dd>日本時間の0時に変わる、みんな同じ条件の8戦。1日1回、結果をシェアして比べよう。</dd>
+      <dt>挑戦状</dt><dd>遊び終えたら「挑戦状を送る」。同じ条件で遊べるリンクに、自分の記録がつく。</dd>
+    </dl>
+    <p>結果の目は、勝ったときに残っていた回転の多さ。六が一番。</p>
     <h3>目ごとの必殺技</h3><div id="skillList"></div>
     <h3>3つ出すと決まる役</h3><div id="roleList"></div>
     <button class="btn main" id="helpX">とじる</button>
@@ -88,9 +96,10 @@
 
 <section id="end" class="scr sheet" hidden>
   <div class="paper small">
+    <p id="endM" hidden></p><div id="endG"></div>
     <h2 id="endT"></h2><p id="endP"></p><dl id="endL"></dl>
     <button class="btn main" id="retryB"></button>
-    <button class="btn" id="copyB">結果をコピー</button>
+    <button class="btn" id="copyB">挑戦状を送る</button>
     <button class="btn" id="homeB">題字にもどる</button>
   </div>
 </section>
