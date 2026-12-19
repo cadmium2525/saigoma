@@ -6,11 +6,14 @@ const LOOPS = { title: 49.65517, battle: 49.23077, boss: 44.65116, rest: 41.7391
 const VOL = { hit1: 0.5, hit2: 0.5, heavy: 0.8, wall: 0.75, dash: 0.4, edash: 0.45, warn: 0.28, launch: 0.5, wind: 0.35, count: 0.7, go: 0.8, full: 0.55, reel: 0.3, stop: 0.75, blade: 0.35, boom: 0.6, slam: 0.85, shot: 0.35, low: 0.8, cur: 0.4, ok: 0.5, back: 0.45, miss: 0.5, stun: 0.5, ko: 0.9, oni: 0.65 };
 const SFX = ['hit1', 'hit2', 'heavy', 'wall', 'dash', 'edash', 'warn', 'launch', 'wind', 'count', 'go', 'full', 'reel', 'stop', 's1', 's2', 's3', 's4', 's5', 's6', 'blade', 'boom', 'slam', 'shot', 'guard', 'heal', 'role', 'rolebig', 'miss', 'stun', 'ko', 'fall', 'low', 'revive', 'oni', 'ok', 'cur', 'back', 'forge', 'clear', 'win', 'lose'];
 
+/* iPhone のマナーモード（消音）では鳴らさない。Safari の自動判定だと消音でも鳴ることがあるので「環境音」と明示する（他のアプリの音楽も止めない） */
+const quiet = () => { try { const s = navigator.audioSession; if (s && s.type !== 'ambient') s.type = 'ambient'; } catch {} };
+
 export class Audio2 {
-  constructor() { this.buf = {}; this.last = {}; this.want = null; this.bgmOn = true; this.seOn = true; }
+  constructor() { this.buf = {}; this.last = {}; this.want = null; this.bgmOn = true; this.seOn = true; quiet(); }
   /** 最初のタップで呼ぶ（スマホは操作の中でしか音を出せない） */
   unlock() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    quiet(); if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const c = this.ctx = new C(); this.out = c.createDynamicsCompressor(); this.out.threshold.value = -10; this.out.connect(c.destination);
     this.se = c.createGain(); this.se.gain.value = this.seOn ? 1 : 0; this.se.connect(this.out);

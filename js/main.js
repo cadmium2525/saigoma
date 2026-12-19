@@ -1,7 +1,8 @@
 /*
  * 賽独楽：進行・操作・画面。戦闘の計算は sim.js、3D は view.js、音は audio.js。
  */
-import { Sim, STAGES, SKILLS, ROLES, judge, newRun, offer, reelPeriod, DT } from './sim.js';
+import { Sim, STAGES, SKILLS, ROLES, PARTS, judge, newRun, offer, reelPeriod, seeded, DT } from './sim.js';
+import { fmt, kanjiN as KANJI_N, today, dayLabel, dailySeed, randomSeed, grade, readDare, versus, dareSummary, shareText } from './share.js';
 import { View, SHU, YAMA, GOFUN } from './view.js';
 import { Audio2 } from './audio.js';
 
@@ -19,23 +20,30 @@ let view, run = null, sim = null, state = 'boot', stT = 0, acc = 0, stop = 0, sl
 const later = (s, f) => timers.push({ t: s, f });
 const show = (id, on = true) => { $(id).hidden = !on; };
 const go = (s) => { state = s; stT = 0; };
+/* 遊び方ごとに保存場所を分ける：ふつう／今日の賽／挑戦状 */
+const SLOT = { normal: 'save', daily: 'save.daily', dare: 'save.dare' }, slot = (r) => SLOT[r.mode] || 'save';
+const makeRun = (mode, seed, extra = {}) => ({ ...newRun(), mode, seed, grades: [], ...extra });
+const dare = readDare(); // 挑戦状のリンクから開いたとき
+let endRes = null;
 
 /* ───────── 題字 ───────── */
 function title() {
   timers = []; paused = false; go('title'); ['hud', 'pauseB', 'help', 'pause', 'up', 'end', 'reelUI', 'windUI', 'hint', 'stamp', 'cut', 'eyeTag'].forEach((i) => show(i, false)); show('title'); view.setFloor('title');
   demo = new Sim(newRun(), 4, 1); sim = demo; view.begin(sim, demo.run); audio.muffle(false); audio.music('title');
-  const sv = store.get('save', null); show('contB', !!sv); if (sv) $('contB').textContent = `つづきから（第${KANJI_N(sv.stage + 1)}戦）`;
+  const sv = store.get('save', null); show('contB', !!sv); if (sv) $('contB').textContent = `つづきから（第${KANJI_N(sv.stage + (sv.up ? 2 : 1))}戦）`;
+  const d = today(), done = store.get('daily', null), ds = store.get('save.daily', null); if (ds && ds.date !== d) store.set('save.daily', null);
+  $('dailyB').textContent = done?.date === d ? `今日の賽 済み（${fmt(done.time)}）` : ds?.date === d ? `今日の賽 つづき（第${KANJI_N(ds.stage + (ds.up ? 2 : 1))}戦）` : `今日の賽 ${dayLabel(d)}`;
+  show('dare', !!dare); if (dare) { const dv = store.get('save.dare', null); $('dareG').innerHTML = dare.grades.map((g) => eyeHTML(g)).join('') + (dare.grades.length < STAGES.length ? '<span class="eye x"></span>' : ''); $('dareT').textContent = dareSummary(dare); $('dareB').textContent = dv?.seed === dare.seed ? `挑戦のつづき（第${KANJI_N(dv.stage + (dv.up ? 2 : 1))}戦）` : '挑戦を受ける'; }
+  $('startB').classList.toggle('main', !dare);
   $('rec').textContent = rec.time ? `最速クリア ${fmt(rec.time)}` : rec.stage ? `これまでの記録 第${KANJI_N(rec.stage)}戦まで` : '';
 }
-const KANJI_N = (n) => KANJI[n] || { 7: '七', 8: '八' }[n] || n;
-const fmt = (s) => `${Math.floor(s / 60)}分${String(Math.floor(s % 60)).padStart(2, '0')}秒`;
 
 /* ───────── 戦闘の始まり ───────── */
 function startStage() {
-  store.set('save', run); const st = STAGES[run.stage]; timers = []; slow = 1; slowT = stop = acc = 0; demo = null;
+  store.set(slot(run), run); const st = STAGES[run.stage]; timers = []; slow = 1; slowT = stop = acc = 0; demo = null;
   ['title', 'up', 'end', 'help', 'stamp', 'cut', 'reelUI', 'hint', 'eyeTag'].forEach((i) => show(i, false)); show('hud'); show('bot'); show('pauseB');
-  view.setFloor(st.floor); sim = new Sim(run, run.stage, 0.6); view.begin(sim, run); sim.p.spin = run.max * 0.03; sim.p.dashes = run.dashMax;
-  $('no').textContent = st.boss ? `第${KANJI_N(run.stage + 1)}戦 親玉` : `第${KANJI_N(run.stage + 1)}戦`; $('name').textContent = st.title;
+  view.setFloor(st.floor); sim = new Sim(run, run.stage, 0.6, run.seed != null ? seeded(run.seed, run.stage, run.continued, 'sim') : Math.random); view.begin(sim, run); sim.p.spin = run.max * 0.03; sim.p.dashes = run.dashMax;
+  $('no').textContent = ({ daily: '今日の賽 ', dare: '挑戦状 ' }[run.mode] || '') + (st.boss ? `第${KANJI_N(run.stage + 1)}戦 親玉` : `第${KANJI_N(run.stage + 1)}戦`); $('name').textContent = st.title;
   $('foes').innerHTML = st.foes.map(() => '<div class="bar"><i></i><s></s></div>').join(''); hud = {}; drawSlots(); $('dash').innerHTML = '<i></i>'.repeat(run.dashMax);
   audio.muffle(false); audio.music(st.boss ? 'boss' : 'battle'); if (st.boss) audio.play('oni');
   banner(st.title, st.tip, 1.5); wind = { v: 0, dir: 0, last: null, ang: null, tick: 0, n: 4 }; go('intro');
@@ -102,6 +110,7 @@ function onEvent(e) {
     case 'slam': A.play('slam'); shake(1.2); hitstop(0.06); view.ring(e.x, e.z, 3, SHU, 0.5); view.ring(e.x, e.z, 2, '#fff', 0.35); view.spark(e.x, e.z, 26, ['#ffffff', '#5d6b78', YAMA], 1.1); buzz(40); break;
     case 'shot': A.play('shot', 0.9 + Math.random() * 0.2); break;
     case 'pipHit': view.spark(e.x, e.z, 6, [SHU, '#fff'], 0.6); break;
+    case 'cancel': A.play('stun', 1.25, 0.7); float(e.x, e.z, '止めた', { size: 28, col: YAMA, y: 4, dur: 0.9 }); break;
     case 'parry': A.play('blade', 1.3); float(e.x, e.z, 'はじいた', { size: 22, dur: 0.6 }); break;
     case 'guard': A.play('guard'); float(body.x, body.z, '守り', { size: 30, y: 3 }); break;
     case 'oni': A.play('oni', 1.1, 0.8); hud.oni = { id: e.id, t: 1.5 }; $('eyeTag').innerHTML = eyeHTML(e.eye); show('eyeTag'); break;
@@ -130,6 +139,7 @@ function startReel() {
   const i = Math.floor(Math.random() * 6); reel = { i, t: 0, period: reelPeriod(sim.frac()), n: 0, done: false }; go('reel'); hintDone('tap'); audio.muffle(true); audio.play('full');
   view.reelStart(i); view.reel.period = reel.period; const [a, b] = run.eyes;
   $('strip').innerHTML = run.faces.map((f) => { const k = run.eyes.length === 2 ? judge([a, b, f]) : 'none'; return `<div>${eyeHTML(f, run.lv[f])}<small>${k === 'none' ? '' : k === 'pair' ? '揃い' : ROLES[k].name}</small></div>`; }).join('');
+  pool.forEach((q) => q.getAnimations().forEach((a) => a.cancel())); // 直前の「壁ドン！」などを大きな賽に重ねない
   $('big').classList.remove('on'); $('reelT').textContent = 'ねらった目でタップ'; $('reelS').innerHTML = [0, 1, 2].map((k) => run.eyes[k] ? eyeHTML(run.eyes[k]) : '<span class="eye no"></span>').join(''); show('hint', false); show('bot', false); show('reelUI'); mark();
 }
 const mark = () => [...$('strip').children].forEach((d, k) => d.classList.toggle('on', k === reel.i));
@@ -148,12 +158,17 @@ function stopReel() {
 function win(eye) {
   audio.fade(1.2); audio.want = null; show('hint', false); show('eyeTag', false); hud.oni = null; const last = run.stage === STAGES.length - 1;
   later(1.5, () => { stamp(eye); audio.play('stop'); audio.play(last ? 'clear' : 'win'); banner(last ? '天下一' : '勝ち！', '', 1.7); go('won'); });
+  (run.grades ??= [])[run.stage] = grade(sim.p.spin / sim.p.max); // その戦いの出来を目で残す（シェアの並び）
+  if (!last) { run.up = offerFor(eye); store.set(slot(run), run); } // 改造を選ぶ前に閉じても、勝ちと候補を失わない
   later(3.3, () => { show('stamp', false); if (last) return finish(true); upgrade(eye); });
 }
 function lose() { audio.fade(1); audio.want = null; later(2.3, () => { audio.play('lose'); banner('止まった', '', 1.6); go('won'); }); later(3.9, () => { show('stamp', false); finish(false); }); }
 
+/* 改造の候補は保存できる形（部品は id）で run.up に持つ。読みこみ直しで候補が変わらないように */
+const offerFor = (eye) => ({ eye, cs: offer(run, eye, run.seed != null ? seeded(run.seed, run.stage, 'offer') : Math.random).map((c) => (c.part ? { ...c, part: c.part.id } : c)) });
 function upgrade(eye) {
-  go('up'); show('hud', false); show('pauseB', false); audio.muffle(false); audio.music('rest'); const cs = offer(run, eye);
+  run.up ??= offerFor(eye); const cs = run.up.cs.map((c) => (c.type === 'part' ? { ...c, part: PARTS.find((q) => q.id === c.part) } : c));
+  go('up'); show('hud', false); show('pauseB', false); audio.muffle(false); audio.music('rest');
   $('wonEye').innerHTML = eyeHTML(eye); $('wonT').textContent = `${STAGES[run.stage].title}に勝った`; show('upA'); show('upB', false); show('up'); $('up').scrollTop = 0;
   const ic = { lead: '鉛', big: '塗', cord: '紐', oil: '油', band: '気' };
   $('cards').innerHTML = cs.map((c) => `<button class="card"><div class="ic">${c.type === 'part' ? `<b style="font-size:44px">${ic[c.part.id]}</b>` : eyeHTML(c.eye, c.type === 'lv')}</div><div><b>${c.name}</b><small>${c.desc}</small></div></button>`).join('');
@@ -169,14 +184,35 @@ function net(eye) {
   $('net').innerHTML = NET.map(([s, c, r]) => `<button data-s="${s}" style="grid-area:${r}/${c}" aria-label="${run.faces[s]}の面">${eyeHTML(run.faces[s], run.lv[run.faces[s]])}</button>`).join('');
   [...$('net').children].forEach((b) => b.addEventListener('click', () => { run.faces[+b.dataset.s] = eye; b.innerHTML = eyeHTML(eye, run.lv[eye]); [...$('net').children].forEach((q) => { q.disabled = true; }); $('netX').hidden = true; setTimeout(() => { $('netX').hidden = false; next(); }, 450); }));
 }
-function next() { audio.play('forge'); run.stage++; startStage(); }
+function next() { delete run.up; audio.play('forge'); run.stage++; startStage(); }
+/* 戦いの途中で離れたときは、その時点の run を残す（使った時間も含めて）。改造画面は win() で保存済み */
+function saveNow() { if (!run || demo || !/intro|wind|fight|reel|skill|won/.test(state) || (sim?.over === 'win' && !run.up)) return; store.set(slot(run), run); }
 
 function finish(clear) {
-  go('end'); show('hud', false); show('pauseB', false); audio.muffle(false); audio.music('rest'); const done = clear ? 8 : run.stage;
-  const fresh = clear && !run.continued && (!rec.time || run.time < rec.time); rec.stage = Math.max(rec.stage, done); rec.roles = Math.max(rec.roles, run.roles); if (fresh) rec.time = run.time; store.set('rec', rec); store.set('save', clear ? null : run);
-  $('endT').textContent = clear ? '天下一の賽' : `第${KANJI_N(run.stage + 1)}戦で止まった`; $('endP').textContent = clear ? (fresh ? '最速記録！ 八つの賽をすべて倒した。' : '八つの賽をすべて倒した。') : `相手は${STAGES[run.stage].title}。${['回転が残るうちに必殺を使おう。', '速い相手は、よけてから当てるのが近道。', '2回目の突進までよけきろう。', '赤い円が出たら、その外へ弾く。', '竜巻と五月雨は2体まとめて当たる。', '弾は、弾いている間ならはじける。', '足もとの円から出続けよう。', '頭の上の1は跳び、2と3は連続突進。'][run.stage]}`;
-  const L = [['倒した数', `${done} / 8`], ['戦った時間', fmt(run.time)], ['決めた役', run.roles + '回'], ['最大の一撃', Math.round(run.best)]]; if (run.continued) L.push(['再挑戦', run.continued + '回']);
-  $('endL').innerHTML = L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); $('retryB').textContent = clear ? 'もう一度はじめから' : 'この敵に再挑戦'; $('copyB').textContent = '結果をコピー'; show('end'); $('end').dataset.c = clear ? 1 : '';
+  const done = clear ? 8 : run.stage, best = clear && !run.continued && (!rec.time || run.time < rec.time);
+  rec.stage = Math.max(rec.stage, done); rec.roles = Math.max(rec.roles, run.roles); if (best) rec.time = run.time; store.set('rec', rec); store.set(slot(run), clear ? null : run);
+  const res = { mode: run.mode || 'normal', seed: run.seed ?? null, date: run.date, clear, stage: run.stage, time: run.time, continued: run.continued, roles: run.roles, best: run.best, grades: (run.grades || []).filter(Boolean), dare: run.dare || null };
+  if (clear && res.mode === 'daily') store.set('daily', res); // 今日の賽は、全クリアした最初の結果を残す
+  showEnd(res, best);
+}
+/** 結果の画面。今日の賽を遊び終えたあと、題字から開き直すときにも使う */
+function showEnd(res, best = false) {
+  endRes = res; go('end'); ['title', 'hud', 'pauseB'].forEach((i) => show(i, false)); audio.muffle(false); audio.music('rest');
+  const clear = res.clear, v = res.dare ? versus(res, res.dare) : null;
+  $('endM').textContent = res.mode === 'daily' ? `今日の賽 ${dayLabel(res.date)}` : res.mode === 'dare' ? '挑戦状' : ''; show('endM', res.mode !== 'normal');
+  $('endG').innerHTML = res.grades.map((g) => eyeHTML(g)).join('') + (clear ? '' : '<span class="eye x"></span>');
+  $('endT').textContent = clear ? '天下一の賽' : `第${KANJI_N(res.stage + 1)}戦で止まった`;
+  $('endP').textContent = (v == null ? '' : v > 0 ? '挑戦状に勝った！ ' : v < 0 ? '挑戦状に負けた。' : '挑戦状と引き分け。') + (clear ? (best ? '最速記録！ 八つの賽をすべて倒した。' : '八つの賽をすべて倒した。') : `相手は${STAGES[res.stage].title}。${['回転が残るうちに必殺を使おう。', '速い相手は、よけてから当てるのが近道。', '2回目の突進までよけきろう。', '赤い円が出たら、その外へ弾く。', '竜巻と五月雨は2体まとめて当たる。', '弾は、弾いている間ならはじける。', '足もとの円から出続けよう。', '頭の上の1は跳び、2と3は連続突進。'][res.stage]}`);
+  const L = [['倒した数', `${clear ? 8 : res.stage} / 8`], ['戦った時間', fmt(res.time)], ['決めた役', res.roles + '回'], ['最大の一撃', Math.round(res.best)]]; if (res.continued) L.push(['再挑戦', res.continued + '回']); if (res.dare) L.push(['挑戦者', dareSummary(res.dare)]);
+  $('endL').innerHTML = L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('retryB').textContent = !clear ? 'この敵に再挑戦' : res.mode === 'dare' ? 'もう一度挑む' : 'もう一度はじめから'; show('retryB', !(clear && res.mode === 'daily'));
+  $('copyB').textContent = res.mode === 'daily' || res.seed == null ? '結果をシェア' : '挑戦状を送る'; show('end'); $('end').scrollTop = 0;
+}
+/** シェア：スマホなどは共有の画面を開き、できなければ文をコピーする */
+async function share() {
+  const text = shareText(endRes), b = $('copyB');
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); b.textContent = 'コピーした（貼りつけてシェア）'; } catch { b.textContent = 'コピーできませんでした'; }
 }
 
 /* ───────── 戦闘中の数字 ───────── */
@@ -185,6 +221,8 @@ function drawHud(dt) {
   const p = sim.p, set = (k, v, f) => { if (hud[k] !== v) { hud[k] = v; f(v); } }, fr = Math.max(0, p.spin / p.max);
   set('sp', Math.round(fr * 200), (v) => { $('spin').style.transform = $('ghost').style.transform = `scaleX(${v / 200})`; }); set('sn', Math.ceil(p.spin), (v) => { $('spinN').textContent = v; });
   const low = state === 'fight' && p.alive && fr < 0.28; set('low', low, (v) => $('spin').parentNode.classList.toggle('low', v)); set('buff', p.buff > 0, (v) => $('spin').parentNode.classList.toggle('buff', v));
+  // 矢印が黄色（よける合図）の間は、浮かぶ文字を薄くして矢印を隠さない
+  set('lock', state === 'fight' && sim.foes.some((f) => f.tele > 0 && f.locked && /dash|double|triple|shots/.test(f.plan)), (v) => $('floats').classList.toggle('dim', v));
   set('g', Math.round(p.gauge), (v) => $('gauge').style.setProperty('--g', v + '%')); set('full', p.gauge >= 100, (v) => $('gauge').classList.toggle('full', v));
   for (let i = 0; i < run.dashMax; i++) set('d' + i, Math.round(Math.max(0, Math.min(1, p.dashes - i)) * 20) * 5, (v) => $('dash').children[i]?.style.setProperty('--f', v + '%'));
   sim.bodies.filter((b) => b.side === 'e').forEach((b, i) => set('e' + i, Math.round(Math.max(0, b.spin / b.max) * 300), (v) => { const el = $('foes').children[i]; if (el) { el.children[0].style.transform = el.children[1].style.transform = `scaleX(${v / 300})`; } }));
@@ -232,20 +270,34 @@ addEventListener('keyup', (e) => held.delete(e.key.length === 1 ? e.key.toLowerC
 
 function pause(on) { paused = on; show('pause', on); $('bgmB').textContent = `音楽：${audio.bgmOn ? 'あり' : 'なし'}`; $('seB').textContent = `効果音：${audio.seOn ? 'あり' : 'なし'}`; audio.play(on ? 'cur' : 'ok'); }
 const click = (id, f) => $(id).addEventListener('click', () => { audio.unlock(); f(); });
-click('startB', () => { audio.play('ok'); run = newRun(); startStage(); });
-click('contB', () => { audio.play('ok'); run = { ...newRun(), ...store.get('save', {}) }; startStage(); });
+/** 保存した run から再開する。戦いの途中から始め直すのは、再挑戦と同じ扱い */
+function resume(sv) {
+  run = { ...makeRun('normal', null), ...sv };
+  if (run.up) { show('title', false); upgrade(run.up.eye); return; }
+  run.continued++; run.eyes = []; startStage();
+}
+click('startB', () => { audio.play('ok'); run = makeRun('normal', randomSeed()); startStage(); });
+click('contB', () => { audio.play('ok'); resume(store.get('save', {})); });
+click('dailyB', () => {
+  audio.play('ok'); const d = today(), done = store.get('daily', null), ds = store.get('save.daily', null);
+  if (done?.date === d) return showEnd(done); // 遊び終えた日は結果を見せる（シェアし直せる）
+  if (ds?.date === d) return resume(ds);
+  run = makeRun('daily', dailySeed(d), { date: d }); startStage();
+});
+click('dareB', () => { audio.play('ok'); const dv = store.get('save.dare', null); if (dv?.seed === dare.seed) return resume(dv); run = makeRun('dare', dare.seed, { dare }); startStage(); });
 click('helpB', () => { audio.play('cur'); show('help'); $('help').scrollTop = 0; }); click('helpB2', () => { audio.play('cur'); show('help'); $('help').scrollTop = 0; }); click('helpX', () => { audio.play('back'); show('help', false); });
-click('pauseB', () => { if (/fight|wind|intro/.test(state)) pause(true); }); click('resumeB', () => pause(false)); click('quitB', title); click('homeB', title);
+click('pauseB', () => { if (/fight|wind|intro/.test(state)) pause(true); }); click('resumeB', () => pause(false)); click('quitB', () => { saveNow(); title(); }); click('homeB', title);
 for (const [id, k] of [['bgmB', 'bgm'], ['seB', 'se']]) click(id, () => { audio.toggle(k); store.set('opt', { bgm: audio.bgmOn, se: audio.seOn }); pause(true); });
 click('netX', () => { audio.play('back'); show('upA'); show('upB', false); });
-click('retryB', () => { audio.play('ok'); if ($('end').dataset.c) run = newRun(); else { run.continued++; run.eyes = []; } startStage(); });
-click('copyB', async () => { const c = $('end').dataset.c, s = `【賽独楽】${c ? `全8戦クリア！ ${fmt(run.time)}` : `第${KANJI_N(run.stage + 1)}戦「${STAGES[run.stage].title}」で止まった`}／役${run.roles}回／最大の一撃${Math.round(run.best)}`; try { await navigator.clipboard.writeText(s); $('copyB').textContent = 'コピーした'; } catch { $('copyB').textContent = 'コピーできませんでした'; } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && /fight|wind|intro/.test(state)) pause(true); });
+click('retryB', () => { audio.play('ok'); const r = endRes; if (!r.clear) { run.continued++; run.eyes = []; } else run = r.mode === 'dare' ? makeRun('dare', r.seed, { dare: r.dare }) : makeRun('normal', randomSeed()); startStage(); });
+click('copyB', share);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; saveNow(); if (!paused && /fight|wind|intro/.test(state)) pause(true); });
+addEventListener('pagehide', saveNow);
 
 /* ───────── 起動 ───────── */
 $('skillList').innerHTML = Object.entries(SKILLS).map(([n, s]) => `<div>${eyeHTML(+n)}<p><b>${s.name}</b>${s.desc}</p></div>`).join('');
 $('roleList').innerHTML = [['1,1,1', 'pinzoro'], ['5,5,5', 'zoro'], ['4,5,6', 'shigoro'], ['1,2,3', 'hifumi'], ['2,2,6', 'pair']].map(([e, k]) => `<div><span>${e.split(',').map((n) => eyeHTML(+n)).join('')}</span><p><b>${ROLES[k].name}</b>${ROLES[k].desc}</p></div>`).join('');
 try {
   view = new View($('cv'), reduce); title(); document.fonts?.load('20px Dela').catch(() => {}); $('loading').hidden = true; $('startB').disabled = false; requestAnimationFrame(loop);
-  if (location.hash === '#debug') window.__game = { get state() { return state; }, get sim() { return sim; }, get run() { return run; }, set run(r) { run = r; }, startStage, upgrade, finish, frame, view, audio, tap, reel: () => reel, title };
+  if (location.hash === '#debug') window.__game = { get state() { return state; }, get sim() { return sim; }, get run() { return run; }, set run(r) { run = r; }, startStage, upgrade, finish, frame, view, audio, tap, reel: () => reel, title, showEnd, get endRes() { return endRes; }, shareText: () => shareText(endRes) };
 } catch (err) { $('loading').textContent = 'この端末では3D表示（WebGL）を使えませんでした。ブラウザを新しくするか、別のブラウザで開いてください。'; console.error(err); }
