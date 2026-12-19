@@ -155,7 +155,7 @@ export class Sim {
       const f = this.nearest(), a = f ? Math.atan2(f.z - p.z, f.x - p.x) + (i - 1) * 0.75 : i;
       this.shots.push({ id: uid++, side: 'p', kind: 'blade', x: p.x, z: p.z, vx: Math.cos(a) * 11, vz: Math.sin(a) * 11, r: 0.5, dmg: 10.5 * pw, life: 2.4, home: 5.5 });
     }
-    if (eye === 4) { p.shield = 6; p.shieldDmg = 5 * pw; this.heal(p, 16 * lv); }
+    if (eye === 4) { p.shield = 3; p.shieldDmg = 5 * pw; this.heal(p, 12 * lv); } // 撃ち続けると盾が切れ目なく続くので、短め・半減にとどめる
     if (eye === 5) for (let i = 0; i < 5; i++) this.after(0.12 + i * 0.24, () => {
       const f = this.foes[Math.floor(this.rnd() * this.foes.length)]; if (!f) return;
       this.zones.push({ id: uid++, side: 'p', kind: 'fire', x: f.x + f.vx * 0.3 + (this.rnd() - 0.5) * 1.1, z: f.z + f.vz * 0.3 + (this.rnd() - 0.5) * 1.1, r: 1.5, t: 0, delay: 0.42, dmg: 8.6 * pw });
@@ -182,7 +182,7 @@ export class Sim {
 
   hurt(b, dmg, how, x = b.x, z = b.z) {
     if (!b.alive || this.over || b.inv > 0 || dmg <= 0) return 0;
-    if (b === this.p && b.shield > 0) dmg *= 0.3;
+    if (b === this.p && b.shield > 0) dmg *= 0.5;
     if (b.guard > 0) dmg *= 0.35;
     b.spin -= dmg;
     if (b === this.p) b.gauge = Math.min(100, b.gauge + dmg * 0.8 * this.run.gaugeRate);
@@ -288,7 +288,7 @@ export class Sim {
     else if (p.dash > 0 && e.stun > 0) { dp *= 1.75; tag = 'open'; }
     else if (p.dash > 0 && e.tele > 0) { dp *= 1.3; tag = 'first'; }
     if (p.dash > 0 && !both) de *= 0.25;
-    if (p.shield > 0) dp += p.shieldDmg * 0.8;
+    if (p.shield > 0 && !(e.spike > this.t)) { dp += p.shieldDmg * 0.8; e.spike = this.t + 0.4; } // 盾のトゲは敵1体につき0.4秒に1回（押しつけたままだと毎刻み当たるため）
     if (p.dash > 0 && apP > 5) {
       const k = apP * 0.75 / Math.sqrt(e.mass); e.vx += px * k; e.vz += pz * k; e.knock = 0.75;
       p.vx = p.vx * 0.5 - px * 3; p.vz = p.vz * 0.5 - pz * 3;

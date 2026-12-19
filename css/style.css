@@ -59,7 +59,7 @@ button:focus-visible{outline:4px solid var(--yama);outline-offset:3px}
 #pauseB{position:fixed;top:calc(var(--t) + 12px);right:12px;width:48px;height:48px;background:var(--ink);border:3px solid var(--go);display:flex;gap:6px;align-items:center;justify-content:center}
 #pauseB i{width:6px;height:18px;background:var(--go)}
 
-#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden;transition:opacity .08s}#floats.dim{opacity:.22}
 #floats b{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;text-shadow:var(--o6);color:var(--go);will-change:transform;opacity:0}
 #eyeTag{position:fixed;left:0;top:0;font-size:58px;pointer-events:none;line-height:1}
 #big{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;font:400 52px/1.1 Dela,sans-serif;color:var(--go);text-shadow:var(--o11);opacity:0}
