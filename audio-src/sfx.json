@@ -1,0 +1,421 @@
+{
+ "hit1": {
+  "layers": [
+   {
+    "src": "modal",
+    "freq": 1250,
+    "modes": [
+     [
+      1,
+      0.07,
+      1
+     ],
+     [
+      2.32,
+      0.05,
+      0.7
+     ],
+     [
+      3.9,
+      0.035,
+      0.4
+     ],
+     [
+      5.4,
+      0.025,
+      0.25
+     ]
+    ],
+    "amp": {
+     "a": 0.0003,
+     "h": 0.04,
+     "d": 0.16
+    }
+   },
+   {
+    "src": "noise",
+    "filter": {
+     "type": "bp",
+     "freq": 4200,
+     "q": 0.8
+    },
+    "amp": {
+     "a": 0.0003,
+     "d": 0.035
+    },
+    "gain": -7,
+    "width": 0.5
+   },
+   {
+    "src": "sine",
+    "freq": [
+     [
+      0,
+      340
+     ],
+     [
+      0.05,
+      95,
+      "exp"
+     ]
+    ],
+    "amp": {
+     "a": 0.0005,
+     "d": 0.12
+    },
+    "gain": -5,
+    "drive": 0
+   }
+  ],
+  "fx": [
+   {
+    "type": "reverb",
+    "size": 0.7,
+    "decay": 0.5,
+    "mix": 0.1
+   }
+  ],
+  "normalize": -1
+ },
+ "hit2": {
+  "layers": [
+   {
+    "src": "modal",
+    "freq": 980,
+    "modes": [
+     [
+      1,
+      0.07,
+      1
+     ],
+     [
+      2.32,
+      0.05,
+      0.7
+     ],
+     [
+      3.9,
+      0.035,
+      0.4
+     ],
+     [
+      5.4,
+      0.025,
+      0.25
+     ]
+    ],
+    "amp": {
+     "a": 0.0003,
+     "h": 0.04,
+     "d": 0.16
+    }
+   },
+   {
+    "src": "noise",
+    "filter": {
+     "type": "bp",
+     "freq": 4200,
+     "q": 0.8
+    },
+    "amp": {
+     "a": 0.0003,
+     "d": 0.035
+    },
+    "gain": -7,
+    "width": 0.5
+   },
+   {
+    "src": "sine",
+    "freq": [
+     [
+      0,
+      340
+     ],
+     [
+      0.05,
+      95,
+      "exp"
+     ]
+    ],
+    "amp": {
+     "a": 0.0005,
+     "d": 0.12
+    },
+    "gain": -5,
+    "drive": 0
+   }
+  ],
+  "fx": [
+   {
+    "type": "reverb",
+    "size": 0.7,
+    "decay": 0.5,
+    "mix": 0.1
+   }
+  ],
+  "normalize": -1
+ },
+ "heavy": {
+  "layers": [
+   {
+    "src": "modal",
+    "freq": 760,
+    "modes": [
+     [
+      1,
+      0.07,
+      1
+     ],
+     [
+      2.32,
+      0.05,
+      0.7
+     ],
+     [
+      3.9,
+      0.035,
+      0.4
+     ],
+     [
+      5.4,
+      0.025,
+      0.25
+     ]
+    ],
+    "amp": {
+     "a": 0.0003,
+     "h": 0.04,
+     "d": 0.16
+    }
+   },
+   {
+    "src": "noise",
+    "filter": {
+     "type": "bp",
+     "freq": 4200,
+     "q": 0.8
+    },
+    "amp": {
+     "a": 0.0003,
+     "d": 0.035
+    },
+    "gain": -7,
+    "width": 0.5
+   },
+   {
+    "src": "sine",
+    "freq": [
+     [
+      0,
+      340
+     ],
+     [
+      0.05,
+      95,
+      "exp"
+     ]
+    ],
+    "amp": {
+     "a": 0.0005,
+     "d": 0.3
+    },
+    "gain": 2,
+    "drive": 8
+   },
+   {
+    "src": "modal",
+    "freq": 2350,
+    "modes": [
+     [
+      1,
+      0.35,
+      1
+     ],
+     [
+      1.41,
+      0.25,
+      0.7
+     ],
+     [
+      2.13,
+      0.18,
+      0.5
+     ]
+    ],
+    "amp": {
+     "a": 0.0004,
+     "h": 0.1,
+     "d": 0.5
+    },
+    "gain": -13,
+    "width": 0.4
+   },
+   {
+    "src": "noise",
+    "filter": {
+     "type": "lp",
+     "freq": [
+      [
+       0,
+       5000
+      ],
+      [
+       0.12,
+       400,
+       "exp"
+      ]
+     ],
+     "q": 0.7
+    },
+    "amp": {
+     "a": 0.0003,
+     "d": 0.16
+    },
+    "gain": -4,
+    "drive": 6
+   }
+  ],
+  "fx": [
+   {
+    "type": "reverb",
+    "size": 0.7,
+    "decay": 0.9,
+    "mix": 0.16
+   }
+  ],
+  "normalize": -1
+ },
+ "wall": {
+  "preset": "dodon",
+  "length": 0.7,
+  "punch": 0.9
+ },
+ "dash": {
+  "preset": "swish"
+ },
+ "edash": {
+  "preset": "whoosh",
+  "length": 0.55,
+  "pitch": -3
+ },
+ "warn": {
+  "preset": "blip",
+  "pitch": 5
+ },
+ "launch": {
+  "preset": "katana"
+ },
+ "wind": {
+  "preset": "tick",
+  "length": 0.3
+ },
+ "count": {
+  "preset": "tsuzumi"
+ },
+ "go": {
+  "preset": "hyoshigi"
+ },
+ "full": {
+  "preset": "kiran"
+ },
+ "reel": {
+  "preset": "cursor",
+  "length": 0.8
+ },
+ "stop": {
+  "preset": "jan",
+  "length": 0.7
+ },
+ "s1": {
+  "preset": "whooshheavy",
+  "length": 0.8
+ },
+ "s2": {
+  "preset": "magic",
+  "length": 0.7
+ },
+ "s3": {
+  "preset": "shakin"
+ },
+ "s4": {
+  "preset": "kaan",
+  "length": 0.7
+ },
+ "s5": {
+  "preset": "charge",
+  "length": 0.5
+ },
+ "s6": {
+  "preset": "risehit",
+  "length": 0.9
+ },
+ "blade": {
+  "preset": "katana",
+  "pitch": 4,
+  "length": 0.5
+ },
+ "boom": {
+  "preset": "explosion",
+  "length": 0.45
+ },
+ "slam": {
+  "preset": "impact",
+  "length": 0.6,
+  "punch": 0.9
+ },
+ "shot": {
+  "preset": "pyon",
+  "pitch": -4
+ },
+ "guard": {
+  "preset": "shakin",
+  "pitch": -5
+ },
+ "heal": {
+  "preset": "kaifuku"
+ },
+ "role": {
+  "preset": "tettere"
+ },
+ "rolebig": {
+  "preset": "jajan"
+ },
+ "miss": {
+  "preset": "zuko",
+  "length": 0.8
+ },
+ "stun": {
+  "preset": "poyon"
+ },
+ "ko": {
+  "preset": "dokaan"
+ },
+ "fall": {
+  "preset": "hyuu",
+  "length": 0.7
+ },
+ "low": {
+  "preset": "heartbeat"
+ },
+ "revive": {
+  "preset": "levelup"
+ },
+ "oni": {
+  "preset": "deden"
+ },
+ "ok": {
+  "preset": "kettei"
+ },
+ "cur": {
+  "preset": "cursor"
+ },
+ "back": {
+  "preset": "cancel"
+ },
+ "forge": {
+  "preset": "powerup"
+ },
+ "clear": {
+  "preset": "applause"
+ }
+}

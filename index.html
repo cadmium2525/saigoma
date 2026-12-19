@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>賽独楽（さいごま）</title>
+<meta name="claude:search" content="指で回したダイスをどんぶりの中でぶつけ合う、和風のコマ回しアクションゲーム。フリックで体当たりし、回る目を目押しで止めて1〜6の必殺技を出す。チンチロの役、敵の目を奪うダイス改造、全8戦とボスがある。ベーゴマやベイブレードに似た対戦ゲーム。">
+<meta name="description" content="ダイスをコマのように回してぶつけ合う、目押しアクション。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#e0361f">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="どんぶりの中で回るダイス"></canvas>
+<div id="pad"></div>
+<div id="vig"></div>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div id="who"><span id="no"></span><b id="name"></b></div>
+    <div id="foes"></div>
+  </header>
+  <footer id="bot">
+    <div class="bar me"><i id="spin"></i><s id="ghost"></s><span>回転</span><b id="spinN"></b></div>
+    <div id="row">
+      <div class="cell"><div id="slots"></div><small>役まで</small></div>
+      <div id="gauge"><div id="gi"><b>必殺</b></div></div>
+      <div class="cell r"><div id="dash"></div><small>弾き</small></div>
+    </div>
+  </footer>
+</div>
+<button id="pauseB" hidden aria-label="一時停止"><i></i><i></i></button>
+
+<div id="floats" aria-hidden="true"></div>
+<div id="eyeTag" hidden></div>
+<div id="big" aria-live="polite"></div>
+<div id="hint" hidden></div>
+<div id="stamp" hidden></div>
+<div id="cut" hidden><span id="cutN"></span><b id="cutT"></b></div>
+<div id="windUI" hidden><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84"/><circle id="windArc" cx="100" cy="100" r="84" pathLength="100"/></svg><b id="count"></b></div>
+<div id="reelUI" hidden><p id="reelT">ねらった目でタップ</p><div id="reelB"><div id="strip"></div><div id="reelS"></div></div></div>
+
+<section id="title" class="scr">
+  <div class="ttl"><h1>賽独楽</h1><p>さいごま</p></div>
+  <div class="menu">
+    <p id="loading">読みこみ中…</p>
+    <button class="btn main" id="startB" disabled>はじめる</button>
+    <button class="btn" id="contB" hidden></button>
+    <button class="btn" id="helpB">遊び方</button>
+    <p id="rec"></p>
+  </div>
+</section>
+
+<section id="help" class="scr sheet" hidden>
+  <div class="paper">
+    <h2>遊び方</h2>
+    <dl>
+      <dt>ぐるぐる</dt><dd>開始前の3秒、指で円を描いて回転をためる。</dd>
+      <dt>フリック</dt><dd>その方向へ体当たり。先に当てた側が有利。壁まで飛ばすと追加ダメージ。</dd>
+      <dt>よける</dt><dd>赤い矢印が黄色に変わったら横へ。かわすと敵は壁にぶつかって目を回す。</dd>
+      <dt>タップ</dt><dd>気合がたまったら必殺。回る目をもう一度タップで止める。</dd>
+    </dl>
+    <p class="note">回転は体力と攻撃力を兼ねる。速いほど技は強いが、目も速くてねらいにくい。</p>
+    <h3>目ごとの必殺技</h3><div id="skillList"></div>
+    <h3>3つ出すと決まる役</h3><div id="roleList"></div>
+    <button class="btn main" id="helpX">とじる</button>
+  </div>
+</section>
+
+<section id="pause" class="scr sheet" hidden>
+  <div class="paper small">
+    <h2>ひと休み</h2>
+    <button class="btn main" id="resumeB">つづける</button>
+    <button class="btn" id="bgmB"></button>
+    <button class="btn" id="seB"></button>
+    <button class="btn" id="helpB2">遊び方</button>
+    <button class="btn" id="quitB">題字にもどる</button>
+  </div>
+</section>
+
+<section id="up" class="scr sheet" hidden>
+  <div class="paper">
+    <div class="won"><div id="wonEye"></div><h2 id="wonT"></h2></div>
+    <div id="upA"><p class="lead">賽をひとつだけ改造する</p><div id="cards"></div></div>
+    <div id="upB" hidden><p class="lead" id="netT"></p><div id="net"></div><button class="btn" id="netX">選びなおす</button></div>
+  </div>
+</section>
+
+<section id="end" class="scr sheet" hidden>
+  <div class="paper small">
+    <h2 id="endT"></h2><p id="endP"></p><dl id="endL"></dl>
+    <button class="btn main" id="retryB"></button>
+    <button class="btn" id="copyB">結果をコピー</button>
+    <button class="btn" id="homeB">題字にもどる</button>
+  </div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
